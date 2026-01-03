@@ -489,14 +489,13 @@ Plug the USB adapter into your laptop using debian 13 and run:
 
 ```bash
 dmesg | grep tty
-
 ```
 
 Look for a line near the bottom that says something like:
 
 * `usb 1-1: FTDI USB Serial Device converter now attached to ttyUSB0`
 
-**Result:**/dev/ttyUSB0.
+**Result** will look something like `/dev/ttyUSB0`.
 
 **2. Connect to the Console**
 
@@ -506,14 +505,12 @@ Use the `screen` utility, which is the standard tool for serial console work.
 
 ```bash
 apt update && apt install screen
-
 ```
 
 **Connect:**
 
 ```bash
 sudo screen /dev/ttyUSB0 9600
-
 ```
 
 *(The defaults for Eaton are 9600 baud, 8 data bits, no parity, 1 stop bit. `screen` uses 8N1 by default, so you just need to specify the speed).*
@@ -523,18 +520,45 @@ sudo screen /dev/ttyUSB0 9600
 Once the screen goes blank (or black):
 
 - Press **Enter** two or three times.
+- After doing so the terminal will look like the following picture:
 
+![Serial Terminal Options](./network-card-options.jpg)
 
+- `3` -> `Enter`
+- Wait for the confirmation message that looks like:
 
+![Reset Admin Credentials](./success.jpg)
 
-### 4. How to Escape (Important)
+- Restart the network card.
+- And that's it
+- Login: admin
+- Password: admin
+- Will now work at the Web UI (at the network card IP)
+
+**4. How to Escape (Important)**
 
 Since `screen` takes over your terminal, `Ctrl+C` will not exit.
 
 * **To Quit:** Press **`Ctrl+A`**, then release, then press **`k`**, then **`y`**.
 
-### Troubleshooting Permissions
+**Troubleshooting Permissions**
 
 If you get a "Permission Denied" error when trying to run screen, it's because your user isn't in the `dialout` group.
 
 * **Fix:** Use `sudo` before the command, or run `chmod 666 /dev/ttyUSB0` to open the port to everyone temporarily.
+
+## Notes
+
+- The included `.conf` files reflect this, but I had an issue where everytime I would do anything that interfered with the UPS communicating with the nut-server, it would immediately panic and shut down.
+- This was because in upsmon.conf I had configured `MINSUPPLIES 1`
+- Changed this to `0` and the `DEADTIME` to `60` so if I'm resetting the card or anything the proxmox host doesn't panic and shutdown
+
+- Initially I also configured the 2 resident VMs (pfsense and TrueNAS) as nut-clients, but nothing is really gained from that, so I just made sure that `gemu-guest-agent` was enabled and properly functioning in both VMs, and then ensured that the shutdown timeout (Select **VM** -> **Options** -> **Start/Shutdown order**) was set appropriately, so that the VMs would have plenty of time to gracefully shut down before the power was turned off on the host.
+
+- This single source of control seemed easier to maintian with no discernable downside.
+
+---
+
+&nbsp;
+
+**466f724a616e6574**
